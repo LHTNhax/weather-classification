@@ -1,0 +1,133 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+
+\begin{document}
+
+\title{Weather Classification Using Machine Learning}
+
+\author{\IEEEauthorblockN{Nha. Le Hoang Trang - SE192856}
+\textit{nhalehoangtrang2005@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Accurate weather classification is essential for sectors such as agriculture, aviation, and disaster management. This study presents a machine learning approach for classifying weather types: Cloudy, Rainy, Snowy, and Sunny, using meteorological data. The dataset contains 13,200 records with atmospheric variables including temperature, humidity, wind speed, precipitation, pressure, UV index, visibility, cloud cover, season, and location. Exploratory data analysis was used to identify seasonal patterns and extreme observations, and the interquartile range (IQR) method was applied to detect outliers. To capture temporal context, time-series feature engineering was performed using lag variables and rolling statistics. Five classifiers were evaluated: Decision Tree, Random Forest, Gradient Boosting, Support Vector Machine, and Logistic Regression. Gradient Boosting achieved the best performance on the hold-out test set, with an accuracy of 95.0\% and an F1-score of 0.95. TimeSeriesSplit cross-validation was also used to assess robustness against temporal leakage. The results show that ensemble methods combined with temporal features are highly effective for weather classification.
+\end{abstract}
+
+\begin{IEEEkeywords}
+weather classification, machine learning, ensemble methods, time-series features, exploratory data analysis, meteorological data
+\end{IEEEkeywords}
+
+\section{Introduction}
+Weather forecasting and classification are important tasks in meteorology and have applications in agriculture, aviation, and disaster management. Traditional forecasting relies on physical models that are often computationally expensive, while machine learning offers a data-driven alternative that can learn patterns directly from historical observations.
+
+This study investigates supervised machine learning models for classifying weather into four categories: Cloudy, Rainy, Snowy, and Sunny. The goal is to compare ensemble and non-ensemble classifiers using both basic meteorological measurements and engineered temporal features.
+
+\section{Dataset and Exploratory Data Analysis}
+
+\subsection{Dataset Description}
+The dataset contains 13,200 observations and 11 original variables. The target variable is \textit{Weather Type}. The features include:
+
+\begin{itemize}
+    \item \textbf{Numeric features:} Temperature, Humidity, Wind Speed, Precipitation (\%), Atmospheric Pressure, UV Index, and Visibility (km).
+    \item \textbf{Categorical features:} Cloud Cover, Season, and Location.
+\end{itemize}
+
+The temperature ranges from $-25^\circ$C to above $70^\circ$C, indicating the presence of extreme conditions. The target classes are perfectly balanced, with 3,300 samples in each class.
+
+\subsection{Exploratory Data Analysis}
+Exploratory data analysis was performed to understand the relationships between weather variables and the target classes.
+
+\begin{itemize}
+    \item \textbf{Univariate and bivariate analysis:} Histograms and boxplots showed clear patterns in several features. For example, snowy weather was strongly associated with low temperatures.
+    \item \textbf{Correlation analysis:} A correlation heatmap revealed expected meteorological relationships, including a strong inverse relationship between temperature and humidity, and positive associations between UV index and sunny conditions.
+    \item \textbf{Seasonal patterns:} The data was sorted chronologically by season (Spring, Summer, Autumn, Winter), and visual inspection showed that temperature and UV index peak in Summer and drop in Winter.
+\end{itemize}
+
+\subsection{Extreme Weather Detection}
+To identify extreme weather events, the interquartile range (IQR) method with multiplier $k=1.5$ was applied.
+
+\begin{itemize}
+    \item \textbf{Temperature:} 92 extreme high-temperature instances were detected above the threshold of 71.50.
+    \item \textbf{Wind Speed:} 404 extreme high wind-speed instances were detected above the threshold of 26.25.
+\end{itemize}
+
+These outliers represent atmospheric anomalies that the classification models must handle correctly.
+
+\section{Feature Engineering}
+Because the data contains temporal structure, treating it as independent and identically distributed data would ignore useful context. To address this, time-series features were generated after sorting the observations chronologically by season.
+
+\subsection{Time-Series Features}
+For key numeric variables such as temperature, humidity, wind speed, precipitation, and atmospheric pressure, the following features were created:
+
+\begin{enumerate}
+    \item \textbf{Lag features:} Values from 1 and 3 time steps earlier ($t-1$ and $t-3$).
+    \item \textbf{Rolling statistics:} Rolling mean and rolling standard deviation over a 5-step window.
+\end{enumerate}
+
+After feature engineering and removal of missing values created by shifting, the feature set expanded to 36 predictive variables. Categorical variables were encoded using label encoding.
+
+\section{Methodology}
+
+\subsection{Data Splitting and Scaling}
+The dataset was split sequentially into 75\% training data and 25\% testing data to avoid temporal leakage. Numeric features were standardized using \textit{StandardScaler}.
+
+\subsection{Model Selection}
+Five machine learning models were evaluated:
+
+\begin{itemize}
+    \item \textbf{Decision Tree:} A simple nonlinear baseline model.
+    \item \textbf{Random Forest:} A bagging ensemble method that reduces variance.
+    \item \textbf{Gradient Boosting:} A boosting ensemble method that corrects errors sequentially.
+    \item \textbf{Support Vector Machine:} An RBF-kernel classifier for nonlinear decision boundaries.
+    \item \textbf{Logistic Regression:} A linear baseline classifier.
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+Models were evaluated using accuracy and weighted F1-score. In addition, walk-forward validation using \textit{TimeSeriesSplit} with 5 folds was used to test robustness across time.
+
+\section{Results and Discussion}
+
+\subsection{Hold-Out Test Set Performance}
+The models were trained on 9,897 records and evaluated on the remaining 3,300 records. The performance is summarized in Table~\ref{tab:results}.
+
+\begin{table}[htbp]
+\centering
+\caption{Model Performance on Hold-Out Test Set}
+\label{tab:results}
+\begin{tabular}{lcc}
+\hline
+\textbf{Model} & \textbf{Accuracy} & \textbf{F1-Score} \\
+\hline
+Gradient Boosting & \textbf{0.9500} & \textbf{0.9497} \\
+Random Forest & 0.9488 & 0.9485 \\
+Decision Tree & 0.9427 & 0.9429 \\
+SVM (RBF) & 0.9336 & 0.9334 \\
+Logistic Regression & 0.8803 & 0.8776 \\
+\hline
+\end{tabular}
+\end{table}
+
+Gradient Boosting achieved the best overall performance, slightly outperforming Random Forest. Logistic Regression performed worst, which suggests that the weather classification task is strongly nonlinear.
+
+\subsection{Walk-Forward Cross-Validation}
+Walk-forward validation showed that performance varied across temporal folds, with accuracy ranging from approximately 62\% to 89\% depending on the fold. This indicates that weather patterns can shift over time and that model performance is sensitive to the specific training window. Despite this variation, the ensemble methods still demonstrated strong learning capability.
+
+\subsection{Feature Importance}
+Feature importance analysis from the tree-based models showed that temperature, UV index, and humidity were the most informative variables. Several engineered temporal features, such as rolling means of temperature and lagged precipitation, also ranked highly, confirming that historical context improves classification performance.
+
+\section{Conclusion}
+This study presented a machine learning framework for weather classification. By combining exploratory data analysis, extreme event detection, and time-series feature engineering, the models were able to achieve high predictive performance. Ensemble methods, especially Gradient Boosting and Random Forest, were the most effective models, reaching up to 95\% accuracy. Future work may explore recurrent neural networks such as Long Short-Term Memory models to better exploit sequential dependencies in meteorological data.
+
+\begin{thebibliography}{00}
+\bibitem{sherbiny2024} I. Sherbiny, ``Weather Classification with 3 models,'' Kaggle, 2024. [Online]. Available: \url{https://www.kaggle.com/code/ihabsherbiny/weather-classification-with-3-models}.
+\end{thebibliography}
+
+\end{document}
